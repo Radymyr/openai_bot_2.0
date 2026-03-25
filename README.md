@@ -21,9 +21,11 @@ GROQ_API_KEY=your_groq_api_key
 UPSTASH_REDIS_URL=your_upstash_redis_url
 UPSTASH_REDIS_TOKEN=your_upstash_redis_token
 WEBHOOK_URL=https://your-project-name.vercel.app/api/bot
+AI_ENDPOINT_KEY=your_shared_secret_key
 ```
 
 `WEBHOOK_URL` нужен только для локального скрипта `npm run set-webhook`.
+`AI_ENDPOINT_KEY` нужен только для эндпоинта `/api/ai-reply` (если хочешь защитить его ключом).
 
 ## Локальные приватные файлы
 
@@ -146,6 +148,31 @@ https://your-project-name.vercel.app/api/bot
 
 ```bash
 npm test
+```
+
+## AI эндпоинт (для userbot)
+POST `https://your-project-name.vercel.app/api/ai-reply`
+
+Заголовки:
+- `x-api-key: <AI_ENDPOINT_KEY>` (если задан в env)
+
+Тело запроса:
+```json
+{
+  "userId": "123",
+  "text": "Привет",
+  "prompt": "Твой кастомный промпт",
+  "parseMode": "Markdown"
+}
+```
+
+Ответ:
+```json
+{
+  "ok": true,
+  "text": "Ответ модели",
+  "parseMode": "Markdown"
+}
 ```
 
 Watch mode:
