@@ -1,3 +1,4 @@
+import { inChat } from "../src/chat-queue.js";
 import { once } from "../src/bot-resilience.js";
 import { client as dedupRedis } from "../src/initializers.js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
@@ -130,10 +131,23 @@ export default async (req: VercelRequest, res: VercelResponse) => {
   try {
     const id = req.body?.update_id;
     if (!Number.isSafeInteger(id)) return res.status(400).json({ ok: false });
-    await once(id,
+    const processUpdate = () => once(id,
       () => dedupRedis.set("tg:seen:" + (process.env.BOT_TOKEN || "").split(":")[0] + ":" + id, "1", { nx: true, ex: 86400 }),
       () => bot.handleUpdate(req.body)
     );
+    const chat = (req.body.business_message ?? req.body.message)?.chat?.id;
+    if (Number.isSafeInteger(chat)) {
+      const botId = (process.env.BOT_TOKEN || "").split(":")[0];
+      const handled = await inChat(
+        "tg:queue:" + botId + ":" + chat, id,
+        (script, keys, args) => dedupRedis.eval(script, keys, args),
+        processUpdate
+      );
+      // Unclaimed updates can safely be redelivered by Telegram.
+      if (!handled) return res.status(503).json({ ok: false });
+    } else {
+      await processUpdate();
+    }
     return res.status(200).json({ ok: true });
   } catch (error) {
     reportError("Webhook error", error);
