@@ -103,7 +103,7 @@ export async function handleMessage(ctx: AnyMessageCtx): Promise<void> {
     try {
       await safeReply(
         ctx,
-        `Прости ${firstName}, я не знаю как это понимать, напиши текстом ;)`,
+        `${firstName}, у меня что-то зависло. Попробуй ещё раз через минуту 😉`,
         { reply_parameters: { message_id: ctx.message.message_id } },
       );
     } catch {
