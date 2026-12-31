@@ -47,8 +47,12 @@ export async function modelsWithinBudget(
 ): Promise<string | null> {
   let last: unknown = new Error("No Gemini model available");
   const choices = [...new Set(models.map(x => x.trim()).filter(Boolean))].slice(0, 3);
-  for (const model of choices) {
-    const signal = AbortSignal.timeout(7000);
+  const lite = choices.indexOf("gemini-3.5-flash-lite");
+  if (lite > 0 && choices[0] === "gemini-3.8-flash") {
+    choices.unshift(...choices.splice(lite, 1));
+  }
+  for (const [index, model] of choices.entries()) {
+    const signal = AbortSignal.timeout(index === 0 ? 4000 : index === 1 ? 7000 : 3500);
     try {
       const answer = await stage("gemini:" + model, () => run(model, signal));
       if (answer?.trim()) return answer;
