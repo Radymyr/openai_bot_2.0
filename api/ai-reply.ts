@@ -6,7 +6,7 @@ import {
   type ContextMessage,
 } from "../src/addNewContext.js";
 import { reportError } from "../src/lib/error-handler.js";
-import { DEFAULT_PERSON_PROMPT } from "../src/utils.js";
+import { getRequestPrompt, withSystemPrompt } from "../src/ai/persona.js";
 
 const API_KEY = process.env.AI_ENDPOINT_KEY;
 
@@ -36,10 +36,7 @@ export default async (req: VercelRequest, res: VercelResponse) => {
 
   const userId = req.body?.userId;
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
-  const prompt =
-    typeof req.body?.prompt === "string" && req.body.prompt.trim().length > 0
-      ? req.body.prompt.trim()
-      : DEFAULT_PERSON_PROMPT;
+  const prompt = getRequestPrompt(req.body?.prompt, req.body?.persona);
   const parseMode =
     typeof req.body?.parseMode === "string" ? req.body.parseMode : undefined;
 
@@ -53,10 +50,7 @@ export default async (req: VercelRequest, res: VercelResponse) => {
       content: text,
     };
 
-    let context = await getContext(userId);
-    if (!context.some((msg) => msg.role === "system")) {
-      context = [{ role: "system", content: prompt }, ...context];
-    }
+    const context = withSystemPrompt(await getContext(userId), prompt);
 
     const messages: ContextMessage[] = [...context, message];
     const answerContent = await getAIProvider().complete(messages);

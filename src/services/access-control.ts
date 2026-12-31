@@ -1,5 +1,5 @@
 import type { AnyMessageCtx } from "../types/guards.js";
-import { USERS } from "../users.js";
+import { USERS } from "../bot-users.js";
 import {
   BLOCKED_USER_REPLY_TEXT,
   ENABLE_USER_ALLOWLIST,

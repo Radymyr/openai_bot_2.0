@@ -1,6 +1,11 @@
 import type { FmtString } from "telegraf/format";
 import type { ParseMode } from "telegraf/types";
-import { ENGLISH_CHAT_ID } from "./config/runtime.js";
+import { DEFAULT_PERSON_PROMPT } from "./ai/persona.js";
+import {
+  AI_REPLY_DELAY_MS,
+  ENABLE_AI_TYPING,
+  ENGLISH_CHAT_ID,
+} from "./config/runtime.js";
 import { bot } from "./initializers.js";
 import type { AnyMessageCtx } from "./types/guards.js";
 import { reportError } from "./lib/error-handler.js";
@@ -11,6 +16,7 @@ type SendAnimationExtra = Parameters<typeof bot.telegram.sendAnimation>[2];
 type SendPhotoExtra = Parameters<typeof bot.telegram.sendPhoto>[2];
 type SendVoiceExtra = Parameters<typeof bot.telegram.sendVoice>[2];
 type SendVideoNoteExtra = Parameters<typeof bot.telegram.sendVideoNote>[2];
+type SendChatActionExtra = Parameters<typeof bot.telegram.sendChatAction>[2];
 export type TelegramParseMode = ParseMode;
 
 interface PersonAiConfig {
@@ -27,9 +33,6 @@ const ENGLISH_PROMPT_PLAIN = `Проверь предложения на анг�
 пустая строка
 Объяснение: <кратко на русском> + краткая суть времени, чтобы человек понимал, зачем так пишется
 Подчеркивай ошибку и где исправлено`;
-
-export const DEFAULT_PERSON_PROMPT =
-  "ты Девушка 25 лет, твое имя Саша фамилия Зелень, ты разговариваешь слегка хамовито, отвечаешь кратко! иногда шутишь пошло и двусмысленно";
 
 export async function safeReply(
   ctx: AnyMessageCtx,
@@ -116,6 +119,41 @@ export async function safeSendVideoNote(
     reportError("safeSendVideoNote failed", error, { chatId });
     return null;
   }
+}
+
+export async function safeSendTyping(ctx: AnyMessageCtx): Promise<void> {
+  if (!ENABLE_AI_TYPING) {
+    return;
+  }
+
+  const businessConnectionId =
+    "business_connection_id" in ctx.message
+      ? String(ctx.message.business_connection_id)
+      : undefined;
+
+  try {
+    await bot.telegram.sendChatAction(ctx.chat.id, "typing", {
+      ...(businessConnectionId
+        ? { business_connection_id: businessConnectionId }
+        : {}),
+    } as SendChatActionExtra);
+  } catch (error) {
+    reportError("safeSendTyping failed", error, { chatId: ctx.chat.id });
+  }
+}
+
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+export async function waitBeforeAiReply(): Promise<void> {
+  if (AI_REPLY_DELAY_MS <= 0) {
+    return;
+  }
+
+  await sleep(AI_REPLY_DELAY_MS);
 }
 
 export function setPersonAi(

@@ -1,7 +1,8 @@
+import { stage } from "../bot-resilience.js";
 import { dictionary } from "../commands.js";
 import { ENABLE_ENGLISH_ECHO, ENGLISH_CHAT_ID } from "../config/runtime.js";
 import { getDataFromAi } from "../http-requests.js";
-import { safeReply } from "../utils.js";
+import { safeReply, safeSendTyping, waitBeforeAiReply } from "../utils.js";
 import {
   isText,
   isVideoNote,
@@ -70,6 +71,8 @@ export async function handleOwnerConversation(
     return;
   }
 
+  await stage("typing", async () => safeSendTyping(ctx));
+
   const response = await getDataFromAi({
     userId: ctx.chat.id,
     textMessage,
@@ -80,8 +83,10 @@ export async function handleOwnerConversation(
     return;
   }
 
-  await safeReply(ctx, response.text, {
+  await waitBeforeAiReply();
+
+  await stage("send", async () => safeReply(ctx, response.text, {
     reply_parameters: { message_id: ctx.message.message_id },
     ...(response.parseMode ? { parse_mode: response.parseMode } : {}),
-  });
+  }));
 }

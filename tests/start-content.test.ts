@@ -1,3 +1,10 @@
+import { vi, afterAll as afterWelcome } from "vitest";
+vi.hoisted(() => {
+  vi.stubEnv("BOT_PRIVATE_JSON", JSON.stringify({
+    users: [], texts: { alena: { welcome: "Привет, Алена!" } }
+  }));
+});
+afterWelcome(() => { vi.unstubAllEnvs(); });
 import { describe, expect, it } from "vitest";
 import { resolveStartWelcomeText } from "../src/services/start-content.js";
 

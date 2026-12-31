@@ -2,7 +2,7 @@ import { reactions } from "./constans/reactions.js";
 import { bot } from "./initializers.js";
 import { reportError } from "./lib/error-handler.js";
 import type { AnyMessageCtx } from "./types/guards.js";
-import { USERS } from "./users.js";
+import { USERS } from "./bot-users.js";
 import { ENABLE_REACTIONS, REACTION_PROBABILITY } from "./config/runtime.js";
 
 export const handleReaction = async (ctx: AnyMessageCtx): Promise<void> => {
@@ -31,6 +31,17 @@ export const handleReaction = async (ctx: AnyMessageCtx): Promise<void> => {
       { type: "emoji", emoji: randomReaction },
     ]);
   } catch (err) {
+    const description =
+      typeof err === "object" && err !== null && "description" in err
+        ? String((err as { description?: string }).description)
+        : err instanceof Error
+          ? err.message
+          : "";
+
+    if (description.includes("message to react not found")) {
+      return;
+    }
+
     reportError("Failed to set message reaction", err, { chatId, messageId });
   }
 };

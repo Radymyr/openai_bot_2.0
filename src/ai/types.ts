@@ -1,6 +1,6 @@
 import type { ContextMessage } from "../addNewContext.js";
 
-export type AIProviderName = "groq" | "openai";
+export type AIProviderName = "groq" | "openai" | "gemini";
 
 export interface AIProvider {
   complete(messages: ContextMessage[]): Promise<string | null>;

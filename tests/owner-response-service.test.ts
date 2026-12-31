@@ -4,10 +4,14 @@ import { groups } from "../src/groups.js";
 import { ENABLE_ENGLISH_ECHO } from "../src/config/runtime.js";
 
 const safeReplyMock = vi.fn();
+const safeSendTypingMock = vi.fn();
+const waitBeforeAiReplyMock = vi.fn();
 const getDataFromAiMock = vi.fn();
 
 vi.mock("../src/utils.js", () => ({
   safeReply: safeReplyMock,
+  safeSendTyping: safeSendTypingMock,
+  waitBeforeAiReply: waitBeforeAiReplyMock,
 }));
 
 vi.mock("../src/http-requests.js", () => ({
@@ -102,6 +106,8 @@ describe("owner-response-service", () => {
       textMessage: "Привет, Саша",
       ctx,
     });
+    expect(safeSendTypingMock).toHaveBeenCalledWith(ctx);
+    expect(waitBeforeAiReplyMock).toHaveBeenCalled();
     expect(safeReplyMock).toHaveBeenCalledWith(
       ctx,
       "AI answer",
