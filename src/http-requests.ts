@@ -17,6 +17,17 @@ import {
   type TelegramParseMode,
 } from "./utils.js";
 
+export function calendarReply(input: string, now = new Date()): string | null {
+  const q = input.trim().toLowerCase().replace(/[.?!\s]+$/u, "").replace(/\s+/gu, " ");
+  const ru = /^(?:какой сегодня день(?: недели)?|какой день(?: недели)? сегодня|какое сегодня число|какое число сегодня|какая сегодня дата|сегодня какой день)$/u.test(q);
+  const uk = /^(?:який сьогодні день(?: тижня)?|який день(?: тижня)? сьогодні|яке сьогодні число|яка сьогодні дата)$/u.test(q);
+  if (!ru && !uk) return null;
+  const date = new Intl.DateTimeFormat(ru ? "ru-UA" : "uk-UA", {
+    timeZone: "Europe/Kyiv", weekday: "long", day: "numeric", month: "long", year: "numeric",
+  }).format(now);
+  return (ru ? "Сегодня " : "Сьогодні ") + date;
+}
+
 const textLimit =
   "Я курю калик и мне все равно, что ты там хочешь. Я в отпуске";
 
@@ -47,6 +58,13 @@ export async function getDataFromAi({
       role: "user",
       content: textMessage || "Message is empty",
     };
+
+    const local = !startParams && String(ctx.chat.id) !== String(ENGLISH_CHAT_ID)
+      ? calendarReply(textMessage) : null;
+    if (local) {
+      await addToContext(message, userId, { role: "assistant", content: local });
+      return { text: local };
+    }
 
     const context = await getContext(userId);
 
