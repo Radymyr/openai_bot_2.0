@@ -1,5 +1,5 @@
 import { jokes } from "./jokes.js";
-import { USERS } from "./users.js";
+import { USERS } from "./bot-users.js";
 import type { AnyMessageCtx } from "./types/guards.js";
 import { safeReply } from "./utils.js";
 

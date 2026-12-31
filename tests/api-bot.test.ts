@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const startMock = vi.fn();
 const onMock = vi.fn();
+const useMock = vi.fn();
 const handleUpdateMock = vi.fn();
 const handleStartMock = vi.fn();
 const handleMessageMock = vi.fn();
+const saveBusinessConnectionOwnerMock = vi.fn();
 
 vi.mock("../src/initializers.js", () => ({
   bot: {
     start: startMock,
     on: onMock,
+    use: useMock,
     handleUpdate: handleUpdateMock,
   },
 }));
@@ -20,6 +23,10 @@ vi.mock("../src/handlers/start-handler.js", () => ({
 
 vi.mock("../src/handlers/message-handler.js", () => ({
   handleMessage: handleMessageMock,
+}));
+
+vi.mock("../src/services/persona-service.js", () => ({
+  saveBusinessConnectionOwner: saveBusinessConnectionOwnerMock,
 }));
 
 interface MockRes {
@@ -53,8 +60,70 @@ describe("api/bot", () => {
     vi.resetModules();
     await import("../api/bot.ts");
 
-    expect(startMock).toHaveBeenCalledTimes(1);
+    expect(startMock).toHaveBeenCalledWith(expect.any(Function));
     expect(onMock).toHaveBeenCalledWith("message", expect.any(Function));
+    expect(useMock).toHaveBeenCalledWith(expect.any(Function));
+  });
+
+  it("routes business_message updates to the message handler", async () => {
+    vi.resetModules();
+    await import("../api/bot.ts");
+
+    const middleware = useMock.mock.calls[0][0];
+    const nextMock = vi.fn();
+    const businessMessage = {
+      message_id: 1,
+      date: 1700000000,
+      business_connection_id: "business-1",
+      chat: { id: 123, type: "private" },
+      from: { id: 123, is_bot: false, first_name: "Test" },
+      text: "привет",
+    };
+    const ctx = {
+      update: {
+        update_id: 1,
+        business_message: businessMessage,
+      },
+      reply: vi.fn(),
+    };
+
+    await middleware(ctx, nextMock);
+
+    expect(nextMock).not.toHaveBeenCalled();
+    expect(handleMessageMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: businessMessage,
+        chat: businessMessage.chat,
+        from: businessMessage.from,
+      }),
+    );
+  });
+
+  it("stores business connection owner mapping", async () => {
+    vi.resetModules();
+    await import("../api/bot.ts");
+
+    const middleware = useMock.mock.calls[0][0];
+    const nextMock = vi.fn();
+    const ctx = {
+      update: {
+        update_id: 1,
+        business_connection: {
+          id: "business-1",
+          user_chat_id: 275210708,
+          is_enabled: true,
+        },
+      },
+    };
+
+    await middleware(ctx, nextMock);
+
+    expect(nextMock).not.toHaveBeenCalled();
+    expect(saveBusinessConnectionOwnerMock).toHaveBeenCalledWith(
+      "business-1",
+      275210708,
+    );
+    expect(handleMessageMock).not.toHaveBeenCalled();
   });
 
   it("returns 405 for non-POST requests", async () => {

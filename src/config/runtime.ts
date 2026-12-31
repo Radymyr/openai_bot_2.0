@@ -28,9 +28,24 @@ export const ENABLE_PRIVATE_TRIGGER = true;
 // Enable "echo" mode in ENGLISH_CHAT_ID for 3+ word messages.
 export const ENABLE_ENGLISH_ECHO = false;
 
+// Make AI replies feel less instant/mechanical.
+export const ENABLE_AI_TYPING = true;
+export const AI_REPLY_DELAY_MS = Number(process.env.AI_REPLY_DELAY_MS || 900);
+
 // Active AI provider (switchable integration point).
-export const AI_PROVIDER: AIProviderName = "groq";
+export const AI_PROVIDER: AIProviderName = "gemini";
 
 // Groq model strategy: primary model and fallback model for rate-limit cases.
 export const GROQ_PRIMARY_MODEL: string = "openai/gpt-oss-120b";
 export const GROQ_FALLBACK_MODEL: string = "llama-3.3-70b-versatile";
+
+// Gemini model for the free Developer API tier. Override from env if needed.
+export const GEMINI_MODEL: string =
+  process.env.GEMINI_MODEL || "gemini-3.8-flash";
+export const GEMINI_FALLBACK_MODELS: string[] = (
+  process.env.GEMINI_FALLBACK_MODELS ||
+  "gemini-3.7-flash,gemini-3.5-flash-lite"
+)
+  .split(",")
+  .map((model) => model.trim())
+  .filter(Boolean);

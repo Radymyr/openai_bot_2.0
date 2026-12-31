@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { botCommands } from "./commands.js";
 
 async function setWebhook(): Promise<void> {
   const token = process.env.BOT_TOKEN;
@@ -13,7 +14,15 @@ async function setWebhook(): Promise<void> {
   }
 
   const response = await fetch(
-    `https://api.telegram.org/bot${token}/setWebhook?url=${webhookUrl}`,
+    `https://api.telegram.org/bot${token}/setWebhook`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        url: webhookUrl,
+        allowed_updates: ["message", "business_connection", "business_message"],
+      }),
+    },
   );
 
   if (!response.ok) {
@@ -22,6 +31,24 @@ async function setWebhook(): Promise<void> {
 
   const payload = await response.json();
   console.log(payload);
+
+  const commandsResponse = await fetch(
+    `https://api.telegram.org/bot${token}/setMyCommands`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        commands: botCommands,
+      }),
+    },
+  );
+
+  if (!commandsResponse.ok) {
+    throw new Error(`Commands setup failed: ${commandsResponse.status}`);
+  }
+
+  const commandsPayload = await commandsResponse.json();
+  console.log(commandsPayload);
 }
 
 await setWebhook();

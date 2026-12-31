@@ -18,6 +18,7 @@ import {
   forwardUserMessageToOwner,
 } from "../services/forwarding-service.js";
 import { handleOwnerConversation } from "../services/owner-response-service.js";
+import { handleOwnerPersonaCommand } from "../services/persona-service.js";
 import {
   ENABLE_OWNER_FORWARDING,
   ENABLE_OWNER_PROXY_TO_WATCHED_CHAT,
@@ -33,6 +34,10 @@ export async function handleMessage(ctx: AnyMessageCtx): Promise<void> {
   if (shouldBlockByAllowlist(ctx, isOwnerMessage)) {
     await forwardUserMessageToOwner(ctx, { caption: buildOwnerCaption(ctx) });
     await safeReply(ctx, BLOCKED_USER_REPLY_TEXT);
+    return;
+  }
+
+  if (await handleOwnerPersonaCommand(ctx, botOwnerId)) {
     return;
   }
 

@@ -1,3 +1,4 @@
+import { redisCall, stage } from "./bot-resilience.js";
 import { client } from "./initializers.js";
 import { reportError } from "./lib/error-handler.js";
 
@@ -13,7 +14,7 @@ const CONTEXT_LIMIT = 7;
 
 const saveToRedis = async (key: string, data: ContextMessage[]): Promise<void> => {
   try {
-    await client.set(key, data, { ex: CONTEXT_TTL_SECONDS });
+    await stage("redis_write", () => redisCall(() => client.set(key, data, { ex: CONTEXT_TTL_SECONDS })));
   } catch (error: unknown) {
     reportError("Error saving context to Redis", error, { key });
   }
@@ -21,7 +22,7 @@ const saveToRedis = async (key: string, data: ContextMessage[]): Promise<void> =
 
 const getFromRedis = async (key: string): Promise<ContextMessage[]> => {
   try {
-    const data = await client.get<ContextMessage[]>(key);
+    const data = await stage("redis_read", () => redisCall(() => client.get<ContextMessage[]>(key)));
     return Array.isArray(data) ? data : [];
   } catch (error: unknown) {
     reportError("Error reading context from Redis", error, { key });
@@ -30,7 +31,9 @@ const getFromRedis = async (key: string): Promise<ContextMessage[]> => {
 };
 
 const trimContext = (context: ContextMessage[]): ContextMessage[] => {
-  return context.slice(-CONTEXT_LIMIT);
+  return context
+    .filter((message) => message.role !== "system")
+    .slice(-CONTEXT_LIMIT);
 };
 
 export const getContext = async (

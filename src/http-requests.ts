@@ -4,10 +4,12 @@ import {
   type ContextMessage,
 } from "./addNewContext.js";
 import { getAIProvider } from "./ai/index.js";
+import { withSystemPrompt } from "./ai/persona.js";
 import { AIProviderError } from "./ai/types.js";
 import { ENGLISH_CHAT_ID, WATCHED_CHAT_ID } from "./config/runtime.js";
-import { bot } from "./initializers.js";
+import { bot, botOwnerId } from "./initializers.js";
 import { reportError } from "./lib/error-handler.js";
+import { getPersonaPromptForMessage } from "./services/persona-service.js";
 import type { TextCtx } from "./types/context.js";
 import {
   deleteUserMessage,
@@ -46,20 +48,16 @@ export async function getDataFromAi({
       content: textMessage || "Message is empty",
     };
 
-    let context = await getContext(userId);
+    const context = await getContext(userId);
 
-    const isEnglishChat = String(ctx.chat.id) === String(ENGLISH_CHAT_ID);
     const personAiConfig = setPersonAi(ctx, "Markdown");
-    const systemMessage: ContextMessage = {
-      role: "system",
-      content: personAiConfig.prompt,
-    };
-
-    if (!context.some((msg) => msg.role === "system")) {
-      context = [systemMessage, ...context];
-    }
-
-    const messages: ContextMessage[] = [...context];
+    const prompt = await getPersonaPromptForMessage(ctx, botOwnerId);
+    const messages: ContextMessage[] = withSystemPrompt(
+      context,
+      String(ctx.chat.id) === String(ENGLISH_CHAT_ID)
+        ? personAiConfig.prompt
+        : prompt,
+    );
 
     if (startParams) {
       messages.push(startParams);

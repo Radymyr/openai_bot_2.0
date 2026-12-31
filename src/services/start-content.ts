@@ -1,4 +1,4 @@
-import { usersTexts, type UserText } from "../constans/texts.js";
+import { usersTexts, type UserText } from "../constans/bot-texts.js";
 
 const DEFAULT_WELCOME_TEXT = "Привет, давно не общались, как ты?";
 
