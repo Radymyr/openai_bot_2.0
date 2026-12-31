@@ -173,6 +173,9 @@ if(process.argv.includes('--copy-config')){
  }
  for(const p of [...paths,'src/config/runtime.ts','src/ai/index.ts','package.json','vercel.json'])assert(source.has(p),p);
  assert(/AI_PROVIDER[^=]*=\s*["']gemini/.test(source.get('src/config/runtime.ts')));
+ const welcomePath = 'tests/start-content.test.ts';
+ const welcomeTest = source.get(welcomePath) ?? git('show',base+':'+welcomePath);
+ source.set(welcomePath,"import { vi, afterAll as afterWelcome } from \"vitest\";\nvi.hoisted(() => {\n  vi.stubEnv(\"BOT_PRIVATE_JSON\", JSON.stringify({\n    users: [], texts: { alena: { welcome: \"Привет, Алена!\" } }\n  }));\n});\nafterWelcome(() => { vi.unstubAllEnvs(); });\n" + welcomeTest);
  const adapters={
   'src/bot-users.ts':`
 type BotUser = { id: number; name: string };
